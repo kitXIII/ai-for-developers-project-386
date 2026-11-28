@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/kitXIII/ai-for-developers-project-386/compare/v0.6.1...v0.7.0) (2026-11-28)
+
+
+### Features
+
+* обновлен readme ([fc27af9](https://github.com/kitXIII/ai-for-developers-project-386/commit/fc27af952672718b0012ca393b1bf651a014b47a))
+
 ## [0.6.1](https://github.com/kitXIII/ai-for-developers-project-386/compare/v0.6.0...v0.6.1) (2026-11-23)
 
 
