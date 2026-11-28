@@ -1,7 +1,5 @@
 # Календарь звонков
 
-[![hexlet-check](https://github.com/kitXIII/ai-for-developers-project-386/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/kitXIII/ai-for-developers-project-386/actions)
-
 Разработайте совместно с ИИ сервис для бронирования календаря
 
 Учебный проект Хекслета: https://ru.hexlet.io/programs/ai-for-developers
@@ -281,13 +279,6 @@ mise run test:e2e  # однократный прогон, поднимает dev
 ```
 
 ---
-
-<details>
-<summary>Автоматические тесты Хекслета</summary>
-
-Тесты запускаются на каждый коммит. За запуск отвечает файл `.github/workflows/hexlet-check.yml` — не удаляйте и не переименовывайте ни его, ни репозиторий.
-
-</details>
 
 ## О Хекслете
 

@@ -117,7 +117,6 @@ Commitlint проверяет каждый коммит: заголовок — 
   вне каталога ловит `test/i18n/no-hardcoded-text.test.ts`; документированные исключения — каталог
   `server/shared/i18n/` и bootstrap-экран в `client/lib/i18n.tsx`, который показывается до
   загрузки каталога. См. `docs/adr/0007-i18n-message-catalog.md`.
-- `.github/workflows/hexlet-check.yml` — не трогать.
 - `.agents/skills/` — вендорские сторонние скиллы: исключены из oxfmt, typos и agnix; не редактировать и не форматировать.
 
 ## Agent skills
