@@ -6,7 +6,6 @@
   "sortPackageJson": false,
   "ignorePatterns": [
     ".agents/**",
-    ".github/workflows/hexlet-check.yml",
     "CHANGELOG.md",
     "dist/**",
     "node_modules/**",
