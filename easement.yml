@@ -87,31 +87,93 @@ examples:
     to: server/services/x.ts
     expect: allowed
     because: 'tests may reach every server layer; this pin keeps the tests grant from narrowing'
+  # External boundaries: an unlisted module is rejected, so a future grant cannot widen a layer silently.
+  - from: server/models/x.ts
+    external: fastify
+    expect: rejected
+    rule: external
+    because: 'HTTP is the adapter concern; the domain never knows Fastify'
+  - from: server/models/x.ts
+    external: pg
+    expect: rejected
+    rule: external
+    because: 'storage is a repository concern; the domain reads nothing itself'
+  - from: server/services/x.ts
+    external: drizzle-orm
+    expect: rejected
+    rule: external
+    because: 'use cases reach storage through repository ports, never through Drizzle'
+  - from: server/routes/x.ts
+    external: pg
+    expect: rejected
+    rule: external
+    because: 'the adapter calls use cases; only repositories own the database driver'
+  - from: server/repositories/x.ts
+    external: fastify
+    expect: rejected
+    rule: external
+    because: 'storage adapters never speak HTTP; Fastify belongs to the routes'
+  - from: server/shared/x.ts
+    external: fastify
+    expect: rejected
+    rule: external
+    because: 'shared adapters format moments; they hold no HTTP code'
+  - from: client/x.ts
+    external: fastify
+    expect: rejected
+    rule: external
+    because: 'the SPA never loads the server runtime; it reaches the backend only through @app/api'
 
 rules:
+  # External policy is an allowlist: a module a component does not name is rejected.
+  # Two indexer facts shape the lists: `@app/api` imports resolve to the target_only
+  # generated SDK, so every consumer names it here too; Node built-ins arrive as
+  # `node/...` modules, so `node` covers path, process and the rest of the runtime.
+  api:
+    may_use_external: ['@hey-api/openapi-ts']
+    because: 'the contract owns only its generator; runtime code belongs to the generated SDK'
   client:
     may_depend_on: [api]
-    because: 'the SPA talks to the API only through the generated SDK'
+    may_use_external:
+      [
+        '@app/api',
+        '@mantine/core',
+        '@mantine/dates',
+        '@mantine/hooks',
+        '@tanstack/react-query',
+        dayjs,
+        react,
+        react-dom,
+        react-router,
+        vite,
+      ]
+    because: 'the SPA talks to the API only through the generated SDK; its externals are UI — Mantine, React, the router, React Query, dayjs, and Vite for CSS modules'
   # Explicit four layers, not a `server-*` glob: a new dependency needs a deliberate grant here.
   # `server-shared` is absent on purpose: wiring hands moments to the routes, it never formats them.
   server:
     may_depend_on: [api, server-routes, server-services, server-repositories, server-models]
-    because: 'wiring composes routes, services and repositories; moment formatting belongs to the adapter, so wiring never reaches shared'
+    may_use_external: ['@fastify/vite', drizzle-orm, fastify, node, pg]
+    because: 'wiring composes routes, services and repositories; moment formatting belongs to the adapter, so wiring never reaches shared; its own externals are the HTTP shell (Fastify and its Vite plugin), the Postgres migration adapter (Drizzle and pg) and the Node runtime'
   server-routes:
     may_depend_on: [api, server-services, server-models, server-shared]
-    because: 'the adapter calls use cases, reads model types and formats moments; it never touches repositories'
+    may_use_external: ['@app/api', fastify]
+    because: 'the adapter calls use cases, reads contract types and formats moments; Fastify is the only runtime library it owns'
   server-services:
     may_depend_on: [api, server-repositories, server-models]
-    because: 'use cases orchestrate models and repository ports; they know nothing about Fastify'
+    may_use_external: []
+    because: 'use cases orchestrate models and repository ports; they know nothing about Fastify and own no external module'
   server-repositories:
     may_depend_on: [api, server-models]
-    because: 'adapters store and return model entities; a use case is never their collaborator'
+    may_use_external: ['@electric-sql/pglite', drizzle-kit, drizzle-orm, node, pg]
+    because: 'adapters store and return model entities; Drizzle, pg, PGlite and the Node runtime are the only external code they own'
   server-models:
     may_depend_on: [api]
-    because: 'domain rules know neither HTTP nor storage — only contract types'
+    may_use_external: ['@app/api']
+    because: 'domain rules know neither HTTP nor storage; the contract types are their only external import'
   server-shared:
     may_depend_on: [api, server-models]
-    because: 'formatting takes the Schedule type from models; it is not part of the domain itself'
+    may_use_external: ['@app/api']
+    because: 'formatting takes the Schedule type from models; the contract types are its only external import'
   # Explicit components, not a glob: a new layer needs a deliberate grant here.
   tests:
     may_depend_on:
@@ -124,4 +186,17 @@ rules:
         server-shared,
         api,
       ]
-    because: 'tests build the real app and inject requests, and unit-test each layer directly'
+    may_use_external:
+      [
+        '@app/api',
+        '@electric-sql/pglite',
+        '@playwright/test',
+        ajv,
+        dayjs,
+        drizzle-orm,
+        fastify,
+        node,
+        typescript,
+        vitest,
+      ]
+    because: 'tests build the real app and inject requests, and unit-test each layer directly; their externals are the runners, the storage they boot and the Node runtime'
