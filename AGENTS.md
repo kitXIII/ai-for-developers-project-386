@@ -85,16 +85,23 @@ Commitlint проверяет каждый коммит: заголовок — 
 (`packages/api`) и плоские слои `server-*` с `priority: 1` — `server-routes`, `server-services`,
 `server-repositories`, `server-models`, `server-shared`. `server` — только wiring (`app.ts`,
 `index.ts` — HTTP-вход; `migrate.ts` — deploy-вход, `docs/adr/0010-migrations-in-deploy.md`), у него
-явный перечень пяти слоёв. Направление зависимостей:
+явный перечень четырёх слоёв — `server-routes`, `server-services`, `server-repositories`,
+`server-models`; `server-shared` в грант не входит, потому что моменты форматирует адаптер.
+Направление зависимостей:
 `server (wiring) → server-routes → server-services → server-repositories → server-models`,
 плюс `server-shared → server-models`; `api` разрешён всем слоям. `layers` делает приложения
 сиблингами над контрактом (`client → server` запрещён), `manifests` требует объявлять внешние
-пакеты в `package.json`, сгенерированный SDK — `target_only`. Правила для агентов:
+пакеты в `package.json`, сгенерированный SDK — `target_only`, `strict: true` валит
+проиндексированный корневой файл без владельца, а `unowned` перечисляет `vite.config.ts` и
+`vitest.config.ts` — конфиги сборки и тестов, а не приложения. Правила для агентов:
 
 - Пользуйтесь скиллом `easement` перед добавлением файла или импорта и всегда, когда `easement check`
   падает: `easement explain <path>` до кода, нарушение чините по его `because`, а не правкой конфига.
 - После изменения кода запускайте `easement check` — он должен завершаться с кодом 0
-  (на pre-push и в CI он запускается сам).
+  (на pre-push и в CI он запускается сам). `mise run easement` гоняет
+  `easement check --suggest --require-evidence`: `--suggest` валит разрешение без потребителя,
+  `--require-evidence` — вердикт, который опирается на непрочитанный код. В PR-джобе остаётся
+  только `check --diff origin/main`: с `--diff` флаг `--suggest` несовместим.
 - Новый слой сервера — новый компонент `server-*` с `priority: 1` и явная запись в `may_depend_on`
   у тех, кто им пользуется. Не расширяйте `layers` (`server-*` там разрешил бы `client → server-*`)
   и не заводите `common` для слоёв (он выдаёт разрешения всем, включая клиент).

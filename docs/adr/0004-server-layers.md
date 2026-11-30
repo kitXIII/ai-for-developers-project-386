@@ -233,25 +233,32 @@ components:
 
 | Компонент             | `may_depend_on`                                            |
 | --------------------- | ---------------------------------------------------------- |
-| `server`              | `api` + явный перечень пяти слоёв                          |
+| `server`              | `api` + явный перечень четырёх слоёв (без `server-shared`) |
 | `server-routes`       | `api`, `server-services`, `server-models`, `server-shared` |
 | `server-services`     | `api`, `server-repositories`, `server-models`              |
 | `server-repositories` | `api`, `server-models`                                     |
 | `server-models`       | `api`                                                      |
 | `server-shared`       | `api`, `server-models`                                     |
-| `tests`               | `api`, `server` + явный перечень пяти слоёв                |
+| `tests`               | `api`, `server` + явный перечень каждого слоя              |
 
 - `components` в easement плоская: владельца файла выбирает `(priority, длина in-паттерна)`,
   иерархии нет. `priority: 1` и длина паттерна отдают вложенные файлы слоям без `except`;
   `optional: true` не нужен — все каталоги появляются в том же изменении, что и конфиг.
 - У `server` — явный перечень, не глоб `'server-*'`: новый слой требует осознанного grant.
+  `server-shared` в перечне нет: wiring передаёт моменты роутам, а форматирует их адаптер.
 - `server-shared → server-models` — намеренная инверсия: `formatMoment(ms, schedule)` берёт тип
   `Schedule` из моделей. `server-services` `server-shared` не получает: форматирование момента —
   забота адаптера.
-- `tests: auto` остаётся, но `may_depend_on` перечисляет `api`, `server` и пять слоёв явно, без
+- `tests: auto` остаётся, но `may_depend_on` перечисляет `api`, `server` и каждый слой явно, без
   глоба `server*`: глоб технически доступен, но явный перечень заставляет добавлять новый слой
   осознанно. Версия инструмента запинена в `mise.toml`, её же ставит CI, чтобы локальная и
   CI-сборка совпадали. Колокация тестов рядом с кодом тоже попадает в `tests` (priority 1 000 000).
+- `strict: true` валит проиндексированный корневой файл без владельца (`orphan`); `vite.config.ts`
+  и `vitest.config.ts` перечислены в `unowned` — они настраивают сборку и тесты, а не приложение.
+- Гейт гоняет `check --suggest --require-evidence`: `--suggest` валит `may_depend_on` без
+  потребителя (`unused-allowance`), `--require-evidence` — вердикт, опирающийся на код, который
+  индексер не прочитал. PR-джоба оставляет только `check --diff origin/main`: с `--diff`
+  `--suggest` несовместим.
 
 Три «нет»:
 
@@ -393,8 +400,8 @@ exclusion constraint по интервалу брони (`EXCLUDE USING gist (in
 
 ## Consequences
 
-- Границы проверяются статически: `easement check` в `mise run check` и на pre-push. Нарушение
-  чинится переносом кода или разворотом зависимости, а не правкой конфига.
+- Границы проверяются статически: `easement check --suggest --require-evidence` в `mise run check`
+  и на pre-push. Нарушение чинится переносом кода или разворотом зависимости, а не правкой конфига.
 - `AGENTS.md` получает абзац про плоские `server-*` и направление
   `wiring → routes → services → repositories → models`, `shared → models`, `api` всем слоям,
   плюс правило: не добавлять `server-*` в `layers`, не заводить `common` для слоёв, новый
