@@ -260,6 +260,39 @@ components:
   индексер не прочитал. PR-джоба оставляет только `check --diff origin/main`: с `--diff`
   `--suggest` несовместим.
 
+### Внешние модули
+
+Внешние пакеты ограничены allow-list'ом `may_use_external`, а не denylist'ом: владельцем
+библиотеки становится компонент, который её перечисляет, и импорт незнакомого пакета падает
+до появления правила. Текущая раскладка:
+
+| Компонент             | `may_use_external`                                                                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`                 | `@hey-api/openapi-ts`                                                                                                                           |
+| `client`              | `@app/api`, `@mantine/core`, `@mantine/dates`, `@mantine/hooks`, `@tanstack/react-query`, `dayjs`, `react`, `react-dom`, `react-router`, `vite` |
+| `server`              | `@fastify/vite`, `drizzle-orm`, `fastify`, `node`, `pg`                                                                                         |
+| `server-routes`       | `@app/api`, `fastify`                                                                                                                           |
+| `server-services`     | —                                                                                                                                               |
+| `server-repositories` | `@electric-sql/pglite`, `drizzle-kit`, `drizzle-orm`, `node`, `pg`                                                                              |
+| `server-models`       | `@app/api`                                                                                                                                      |
+| `server-shared`       | `@app/api`                                                                                                                                      |
+| `tests`               | `@app/api`, `@electric-sql/pglite`, `@playwright/test`, `ajv`, `dayjs`, `drizzle-orm`, `fastify`, `node`, `typescript`, `vitest`                |
+
+- `@app/api` стоит в списках только у тех компонентов, которые импортируют контракт (`client`,
+  `server-routes`, `server-models`, `server-shared`, `tests`), хотя это внутренний пакет:
+  сгенерированный SDK объявлен `target_only`, и индексёр разрешает импорт в его файлы как внешний
+  модуль. `may_depend_on: api` остаётся границей компонентов; `@app/api` в allowlist — следствие
+  `target_only`, а не отдельное разрешение.
+- Node built-ins приходят как `node/...`, поэтому `node` покрывает `path`, `process`,
+  `child_process` и остальной рантайм; `$std` для TypeScript их не покрывает.
+- `vite` у `client` нужен из-за амбиентных объявлений CSS (`vite/client.d.ts/'*.css'`): сам SPA
+  Vite не импортирует.
+- `api` и `tests` попадают в `accepted_gaps` (`packages/api/**` и `test/**`), поэтому их
+  allowlist — документация политики, а не работающая проверка: `api` — генератор, который не
+  индексируется, `tests` — отдельный `tsconfig.test.json`.
+- `drizzle-kit` живёт в `server-repositories`: это конфиг CLI рядом с адаптерами, а не рантайм
+  приложения.
+
 Три «нет»:
 
 - **Без `common`**: общий компонент выдаёт разрешения всем, и `client → server/shared`
@@ -274,13 +307,20 @@ components:
 `layers` остаётся `[client, server]` + `api`: это не только запрет, но и источник разрешений —
 вложенные `server-*` в `layers` разрешили бы `client → server-services`.
 
-Пять `examples` в конфиге — пины политики, `check` судит их без кода:
+Двенадцать `examples` в конфиге — пины политики, `check` судит их без кода:
 
 - `server/services/x.ts → server/routes/x.ts`: `rejected` — HTTP — забота адаптера;
 - `server/models/x.ts → server/repositories/x.ts`: `rejected`;
 - `server/routes/x.ts → server/repositories/x.ts`: `rejected` — слой не перескакиваем;
 - `client/x.ts → server/models/x.ts`: `rejected` — страховка от будущего `layers`-grant;
-- `test/server/x.test.ts → server/services/x.ts`: `allowed` — страховка, что `tests`-глоб не сузят.
+- `test/server/x.test.ts → server/services/x.ts`: `allowed` — страховка, что `tests`-глоб не сузят;
+- `server/models/x.ts` + `external fastify` и `external pg`: `rejected` — домен не знает HTTP и
+  хранилища;
+- `server/services/x.ts` + `external drizzle-orm`: `rejected` — хранилище за портами;
+- `server/routes/x.ts` + `external pg`: `rejected` — драйвер БД принадлежит только репозиториям;
+- `server/repositories/x.ts` + `external fastify`: `rejected` — хранение не говорит по HTTP;
+- `server/shared/x.ts` + `external fastify`: `rejected` — общий код адаптеров не держит HTTP;
+- `client/x.ts` + `external fastify`: `rejected` — SPA не грузит серверный рантайм.
 
 Конфиг и перенос файлов — одно изменение (PR фичи): на текущем плоском `server/` конфиг даёт
 цикл `server → server-routes → server` и нарушения на `storage.ts`/`slots.ts`/`validation.ts`.
