@@ -173,9 +173,11 @@ wait_for = ["gen:check"]
 run = "knip --no-progress"
 
 # Architecture gate: imports must follow easement.yml (see AGENTS.md).
+# `--suggest` fails allowances no import uses; `--require-evidence` fails a
+# clean verdict that rests on code no indexer could read.
 [tasks.easement]
 wait_for = ["gen:check"]
-run = "easement check"
+run = "easement check --suggest --require-evidence"
 
 [tasks.jactionlint]
 run = "jactionlint --no-color"

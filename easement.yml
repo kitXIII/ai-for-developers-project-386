@@ -51,6 +51,13 @@ accepted_gaps:
 tests: auto
 no_cycles: true
 manifests: true
+strict: true
+
+# Root configs that configure the build and the test runner; they belong to the
+# toolchain, not to the application.
+unowned:
+  - vite.config.ts
+  - vitest.config.ts
 
 layers:
   # The two apps are siblings: they never import each other.
@@ -85,11 +92,11 @@ rules:
   client:
     may_depend_on: [api]
     because: 'the SPA talks to the API only through the generated SDK'
-  # Explicit five layers, not a `server-*` glob: a new layer needs a deliberate grant here.
+  # Explicit four layers, not a `server-*` glob: a new dependency needs a deliberate grant here.
+  # `server-shared` is absent on purpose: wiring hands moments to the routes, it never formats them.
   server:
-    may_depend_on:
-      [api, server-routes, server-services, server-repositories, server-models, server-shared]
-    because: 'wiring composes every layer; no layer may reach the wiring back'
+    may_depend_on: [api, server-routes, server-services, server-repositories, server-models]
+    because: 'wiring composes routes, services and repositories; moment formatting belongs to the adapter, so wiring never reaches shared'
   server-routes:
     may_depend_on: [api, server-services, server-models, server-shared]
     because: 'the adapter calls use cases, reads model types and formats moments; it never touches repositories'
@@ -117,4 +124,4 @@ rules:
         server-shared,
         api,
       ]
-    because: 'tests build the real app and inject requests, and unit-test every layer directly'
+    because: 'tests build the real app and inject requests, and unit-test each layer directly'
