@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/kitXIII/ai-for-developers-project-386/compare/v0.7.0...v0.7.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **e2e:** не путать день календаря с соседним при поиске (тикет [#92](https://github.com/kitXIII/ai-for-developers-project-386/issues/92)) ([93ccc49](https://github.com/kitXIII/ai-for-developers-project-386/commit/93ccc49803b14eb46d9039371783c276a77f6b06))
+
 ## [0.7.0](https://github.com/kitXIII/ai-for-developers-project-386/compare/v0.6.1...v0.7.0) (2026-11-28)
 
 
