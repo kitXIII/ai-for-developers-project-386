@@ -14,15 +14,15 @@
     "./react-query": "./generated/client/@tanstack/react-query.gen.ts"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.90.0",
+    "@tanstack/react-query": "^5.108.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.99.0",
-    "@typespec/compiler": "^1.18.0",
-    "@typespec/http": "^1.18.0",
-    "@typespec/openapi": "^1.18.0",
-    "@typespec/openapi3": "^1.18.0",
+    "@typespec/compiler": "^1.19.0",
+    "@typespec/http": "^1.19.0",
+    "@typespec/openapi": "^1.19.0",
+    "@typespec/openapi3": "^1.19.0",
     "typescript": "6.0.3"
   }
 }
